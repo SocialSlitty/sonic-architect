@@ -36,8 +36,8 @@ const App: React.FC = () => {
 
     setError(null);
     setFileName(file.name);
-    const url = URL.createObjectURL(file);
-    setAudioUrl(url);
+    const audioObjectUrl = URL.createObjectURL(file);
+    setAudioUrl(audioObjectUrl);
 
     // Trigger analysis immediately on upload
     await triggerAnalysis(file);
@@ -54,9 +54,9 @@ const App: React.FC = () => {
         setStatus(AnalysisStatus.COMPLETED);
       };
       reader.readAsDataURL(file);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || "An unexpected error occurred during analysis.");
+    } catch (error: any) {
+      console.error(error);
+      setError(error.message || "An unexpected error occurred during analysis.");
       setStatus(AnalysisStatus.ERROR);
     }
   };
@@ -180,8 +180,8 @@ const App: React.FC = () => {
                   <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-400">The Arrangement</h3>
                 </div>
                 <div className="p-0">
-                  {blueprint.arrangement.map((section, idx) => (
-                    <div key={idx} className="p-4 border-b border-zinc-800 last:border-0 hover:bg-zinc-800/30 transition-colors">
+                  {blueprint.arrangement.map((section, index) => (
+                    <div key={index} className="p-4 border-b border-zinc-800 last:border-0 hover:bg-zinc-800/30 transition-colors">
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-[10px] mono text-blue-400 bg-blue-400/10 px-1.5 rounded">{section.timeRange}</span>
                         <span className="text-xs font-bold text-zinc-200">{section.label}</span>
@@ -201,24 +201,24 @@ const App: React.FC = () => {
                   <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-400">Instrumentation & Synthesis</h3>
                 </div>
                 <div className="p-0">
-                  {blueprint.instrumentation.map((inst, idx) => (
-                    <div key={idx} className="p-5 border-b border-zinc-800 last:border-0 hover:bg-zinc-800/20">
-                      <h4 className="text-sm font-bold text-emerald-400 mb-2">{inst.element}</h4>
+                  {blueprint.instrumentation.map((instrument, index) => (
+                    <div key={index} className="p-5 border-b border-zinc-800 last:border-0 hover:bg-zinc-800/20">
+                      <h4 className="text-sm font-bold text-emerald-400 mb-2">{instrument.element}</h4>
                       <div className="space-y-3">
                         <div>
                           <p className="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Timbre Analysis</p>
-                          <p className="text-xs text-zinc-300 italic">"{inst.timbre}"</p>
+                          <p className="text-xs text-zinc-300 italic">"{instrument.timbre}"</p>
                         </div>
                         <div>
                           <p className="text-[10px] uppercase tracking-wider text-zinc-500 mb-1">Frequency Domain</p>
-                          <p className="text-xs text-zinc-300">{inst.frequency}</p>
+                          <p className="text-xs text-zinc-300">{instrument.frequency}</p>
                         </div>
                         <div className="bg-zinc-950 p-3 rounded-md border border-zinc-800 mt-2">
                           <div className="flex items-center gap-2 mb-2">
                             <Cpu className="w-3 h-3 text-emerald-500" />
                             <p className="text-[10px] uppercase font-bold text-emerald-600">Ableton 12 Recommendation</p>
                           </div>
-                          <p className="text-xs mono text-zinc-400 leading-tight">{inst.abletonDevice}</p>
+                          <p className="text-xs mono text-zinc-400 leading-tight">{instrument.abletonDevice}</p>
                         </div>
                       </div>
                     </div>
@@ -236,17 +236,17 @@ const App: React.FC = () => {
                   <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-400">Effects Chain (The Glue)</h3>
                 </div>
                 <div className="p-0">
-                  {blueprint.fxChain.map((fx, idx) => (
-                    <div key={idx} className="p-4 border-b border-zinc-800 last:border-0">
+                  {blueprint.fxChain.map((effect, index) => (
+                    <div key={index} className="p-4 border-b border-zinc-800 last:border-0">
                       <div className="flex gap-3">
                         <div className="mt-1">
                           <Zap className="w-3 h-3 text-orange-500" />
                         </div>
                         <div>
-                          <p className="text-xs font-semibold text-zinc-200 mb-1">{fx.artifact}</p>
+                          <p className="text-xs font-semibold text-zinc-200 mb-1">{effect.artifact}</p>
                           <p className="text-[11px] text-zinc-500 leading-relaxed bg-zinc-950/50 p-2 rounded border border-zinc-800/50">
                             <span className="text-orange-900/80 font-bold mr-1">FIX:</span> 
-                            {fx.recommendation}
+                            {effect.recommendation}
                           </p>
                         </div>
                       </div>

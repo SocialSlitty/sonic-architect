@@ -6,7 +6,7 @@ export const analyzeAudio = async (
   base64Audio: string,
   mimeType: string
 ): Promise<ReconstructionBlueprint> => {
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
+  const genAI = new GoogleGenAI({ apiKey: process.env.API_KEY || '' });
 
   const prompt = `You are a world-class Audio Engineer and Electronic Music Producer expert in Ableton Live 12.
   Analyze this audio file and deconstruct it into a "Reconstruction Blueprint".
@@ -40,7 +40,7 @@ export const analyzeAudio = async (
     }
   }`;
 
-  const response = await ai.models.generateContent({
+  const response = await genAI.models.generateContent({
     model: 'gemini-3-pro-preview',
     contents: [
       {
@@ -60,7 +60,7 @@ export const analyzeAudio = async (
   const text = response.text || "{}";
   try {
     return JSON.parse(text) as ReconstructionBlueprint;
-  } catch (e) {
+  } catch (parseError) {
     console.error("Failed to parse Gemini response as JSON:", text);
     throw new Error("Could not parse analysis results. Please try again.");
   }
