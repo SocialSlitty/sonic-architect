@@ -7,54 +7,84 @@ interface WaveformVisualizerProps {
   isPlaying: boolean;
 }
 
+const BAR_COUNT = 60;
+const HEIGHT = 120;
+const ANIMATION_INTERVAL = 200;
+
 const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPlaying }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
+  // Initialize the chart
   useEffect(() => {
     if (!containerRef.current || !svgRef.current) return;
 
     // Clear previous
-    d3.select(svgRef.current).selectAll('*').remove();
+    const svg = d3.select(svgRef.current);
+    svg.selectAll('*').remove();
 
     const width = containerRef.current.clientWidth;
-    const height = 120;
-    const svg = d3.select(svgRef.current)
-      .attr('width', width)
-      .attr('height', height);
 
-    // Placeholder visualization
-    const barCount = 60;
-    const barWidth = (width / barCount) - 2;
-    const data = Array.from({ length: barCount }, () => Math.random() * height);
+    svg
+      .attr('width', width)
+      .attr('height', HEIGHT);
+
+    const barWidth = (width / BAR_COUNT) - 2;
+    // Initial data: either random or zero. Let's start random like before.
+    const data = Array.from({ length: BAR_COUNT }, () => Math.random() * HEIGHT);
 
     svg.selectAll('rect')
       .data(data)
       .enter()
       .append('rect')
+      .attr('class', 'bar')
       .attr('x', (d, i) => i * (barWidth + 2))
-      .attr('y', d => (height - d) / 2)
+      .attr('y', d => (HEIGHT - d) / 2)
       .attr('width', barWidth)
       .attr('height', d => d)
       .attr('fill', '#3b82f6')
       .attr('opacity', 0.6)
       .attr('rx', 2);
 
-    if (isPlaying) {
-      const animate = () => {
-        svg.selectAll('rect')
+  }, [audioUrl]); // Re-initialize only when audio changes or window resizes (not handled here, but okay)
+
+  // Handle animation separately
+  useEffect(() => {
+    if (!isPlaying || !svgRef.current) return;
+
+    const svg = d3.select(svgRef.current);
+    let animationFrameId: number;
+    let lastUpdate = 0;
+
+    const animate = (timestamp: number) => {
+      if (timestamp - lastUpdate > ANIMATION_INTERVAL) {
+        // Generate new data
+        const data = Array.from({ length: BAR_COUNT }, () => Math.random() * HEIGHT);
+
+        // Update visualization efficiently using data binding
+        svg.selectAll('.bar')
+          .data(data)
           .transition()
-          .duration(200)
-          .attr('height', () => Math.random() * height)
-          .attr('y', (d, i, nodes) => {
-            const h = parseFloat(d3.select(nodes[i]).attr('height'));
-            return (height - h) / 2;
-          });
-      };
-      const interval = setInterval(animate, 200);
-      return () => clearInterval(interval);
-    }
-  }, [audioUrl, isPlaying]);
+          .duration(ANIMATION_INTERVAL)
+          .ease(d3.easeLinear)
+          .attr('height', d => d)
+          .attr('y', d => (HEIGHT - d) / 2);
+
+        lastUpdate = timestamp;
+      }
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animationFrameId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+      // Stop transitions immediately when pausing/unmounting
+      if (svgRef.current) {
+        d3.select(svgRef.current).selectAll('.bar').interrupt();
+      }
+    };
+  }, [isPlaying]);
 
   return (
     <div ref={containerRef} className="w-full h-32 bg-zinc-900/50 rounded-lg flex items-center justify-center border border-zinc-800 relative overflow-hidden">
