@@ -26,16 +26,16 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
     // Placeholder visualization
     const barCount = 60;
     const barWidth = (width / barCount) - 2;
-    const data = Array.from({ length: barCount }, () => Math.random() * height);
+    const barHeights = Array.from({ length: barCount }, () => Math.random() * height);
 
     svg.selectAll('rect')
-      .data(data)
+      .data(barHeights)
       .enter()
       .append('rect')
-      .attr('x', (d, i) => i * (barWidth + 2))
-      .attr('y', d => (height - d) / 2)
+      .attr('x', (barHeight, index) => index * (barWidth + 2))
+      .attr('y', barHeight => (height - barHeight) / 2)
       .attr('width', barWidth)
-      .attr('height', d => d)
+      .attr('height', barHeight => barHeight)
       .attr('fill', '#3b82f6')
       .attr('opacity', 0.6)
       .attr('rx', 2);
@@ -46,9 +46,9 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
           .transition()
           .duration(200)
           .attr('height', () => Math.random() * height)
-          .attr('y', (d, i, nodes) => {
-            const h = parseFloat(d3.select(nodes[i]).attr('height'));
-            return (height - h) / 2;
+          .attr('y', (barHeight, index, nodes) => {
+            const currentBarHeight = parseFloat(d3.select(nodes[index]).attr('height'));
+            return (height - currentBarHeight) / 2;
           });
       };
       const interval = setInterval(animate, 200);
