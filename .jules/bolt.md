@@ -1,3 +1,3 @@
-## 2024-05-23 - React D3 Re-rendering & DOM Thrashing
-**Learning:** Initializing D3 visualizations inside a React effect that depends on frequently changing state (like `isPlaying`) causes the entire DOM structure to be destroyed and recreated on every state change. This is a major performance anti-pattern and causes visual glitches (resetting random data).
-**Action:** Always separate D3 static initialization (DOM creation) from dynamic updates (animation/transitions) into separate `useEffect` hooks. Store D3 selections or data in `useRef` or `useMemo` to persist them across re-renders.
+## 2024-05-23 - Separation of Concerns in Visualizers
+**Learning:** React components wrapping D3 visualizers often mistakenly rebuild the entire DOM tree in `useEffect` when only an animation state changes (like `isPlaying`). This causes unnecessary DOM thrashing.
+**Action:** Split `useEffect` into two: one for static initialization (DOM creation) dependent on data, and a second for the animation loop dependent on playback state. Use `requestAnimationFrame` for the loop to enable efficient, pause-able updates without touching the DOM structure.
