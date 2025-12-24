@@ -11,6 +11,9 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
+  const VISUALIZER_HEIGHT = 120;
+  const BAR_COUNT = 60;
+
   useEffect(() => {
     if (!containerRef.current || !svgRef.current) return;
 
@@ -18,43 +21,46 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
     d3.select(svgRef.current).selectAll('*').remove();
 
     const width = containerRef.current.clientWidth;
-    const height = 120;
     const svg = d3.select(svgRef.current)
       .attr('width', width)
-      .attr('height', height);
+      .attr('height', VISUALIZER_HEIGHT);
 
     // Placeholder visualization
-    const barCount = 60;
-    const barWidth = (width / barCount) - 2;
-    const data = Array.from({ length: barCount }, () => Math.random() * height);
+    const barWidth = (width / BAR_COUNT) - 2;
+    const data = Array.from({ length: BAR_COUNT }, () => Math.random() * VISUALIZER_HEIGHT);
 
     svg.selectAll('rect')
       .data(data)
       .enter()
       .append('rect')
       .attr('x', (d, i) => i * (barWidth + 2))
-      .attr('y', d => (height - d) / 2)
+      .attr('y', d => (VISUALIZER_HEIGHT - d) / 2)
       .attr('width', barWidth)
       .attr('height', d => d)
       .attr('fill', '#3b82f6')
       .attr('opacity', 0.6)
       .attr('rx', 2);
+  }, [audioUrl]);
 
-    if (isPlaying) {
-      const animate = () => {
-        svg.selectAll('rect')
-          .transition()
-          .duration(200)
-          .attr('height', () => Math.random() * height)
-          .attr('y', (d, i, nodes) => {
-            const h = parseFloat(d3.select(nodes[i]).attr('height'));
-            return (height - h) / 2;
-          });
-      };
-      const interval = setInterval(animate, 200);
-      return () => clearInterval(interval);
-    }
-  }, [audioUrl, isPlaying]);
+  useEffect(() => {
+    if (!isPlaying || !svgRef.current) return;
+
+    const svg = d3.select(svgRef.current);
+
+    const animate = () => {
+      // Generate new data for each frame to avoid DOM reading
+      const data = Array.from({ length: BAR_COUNT }, () => Math.random() * VISUALIZER_HEIGHT);
+
+      svg.selectAll('rect')
+        .data(data)
+        .transition()
+        .duration(200)
+        .attr('height', d => d)
+        .attr('y', d => (VISUALIZER_HEIGHT - d) / 2);
+    };
+    const interval = setInterval(animate, 200);
+    return () => clearInterval(interval);
+  }, [isPlaying]);
 
   return (
     <div ref={containerRef} className="w-full h-32 bg-zinc-900/50 rounded-lg flex items-center justify-center border border-zinc-800 relative overflow-hidden">

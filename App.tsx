@@ -6,7 +6,8 @@ import {
   Play, 
   Pause, 
   Music2, 
-  AlertCircle
+  AlertCircle,
+  Activity
 } from 'lucide-react';
 import { AnalysisStatus, ReconstructionBlueprint } from './types';
 import { analyzeAudio } from './services/geminiService';
