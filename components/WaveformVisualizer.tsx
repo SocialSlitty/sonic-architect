@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import * as d3 from 'd3';
 
 interface WaveformVisualizerProps {
@@ -7,7 +7,7 @@ interface WaveformVisualizerProps {
   isPlaying: boolean;
 }
 
-const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPlaying }) => {
+const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audioUrl, isPlaying }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -17,8 +17,9 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
   useEffect(() => {
     if (!containerRef.current || !svgRef.current) return;
 
-    // Clear previous
-    d3.select(svgRef.current).selectAll('*').remove();
+    // Clear previous elements only when audioUrl changes (or on mount)
+    const svgSelection = d3.select(svgRef.current);
+    svgSelection.selectAll('*').remove();
 
     const width = containerRef.current.clientWidth;
     const svg = d3.select(svgRef.current)
@@ -29,8 +30,11 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
     const barWidth = (width / BAR_COUNT) - 2;
     const data = Array.from({ length: BAR_COUNT }, () => Math.random() * VISUALIZER_HEIGHT);
 
-    svg.selectAll('rect')
-      .data(data)
+    // Scale data to height
+    const scaledData = initialData.map(v => v * height);
+
+    svgSelection.selectAll('rect')
+      .data(scaledData)
       .enter()
       .append('rect')
       .attr('x', (d, i) => i * (barWidth + 2))
@@ -69,6 +73,6 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
       <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/20 to-transparent pointer-events-none"></div>
     </div>
   );
-};
+});
 
 export default WaveformVisualizer;
