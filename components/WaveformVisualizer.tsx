@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo } from 'react';
 import * as d3 from 'd3';
 
 interface WaveformVisualizerProps {
@@ -33,8 +33,11 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
     // Initial data: either random or zero. Let's start random like before.
     const data = Array.from({ length: BAR_COUNT }, () => Math.random() * HEIGHT);
 
-    svg.selectAll('rect')
-      .data(data)
+    // Scale data to height
+    const scaledData = initialData.map(v => v * height);
+
+    svgSelection.selectAll('rect')
+      .data(scaledData)
       .enter()
       .append('rect')
       .attr('class', 'bar')
@@ -93,6 +96,6 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = ({ audioUrl, isPla
       <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/20 to-transparent pointer-events-none"></div>
     </div>
   );
-};
+});
 
 export default WaveformVisualizer;
