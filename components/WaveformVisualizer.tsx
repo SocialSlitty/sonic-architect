@@ -61,14 +61,15 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
 
     // Animate bars to random heights to simulate visualization
     const interval = setInterval(() => {
-         svg.selectAll('rect').each(function() {
-            const rect = d3.select(this);
-            const newHeight = Math.random() * height;
-            rect.transition()
-                .duration(200)
-                .attr('height', newHeight)
-                .attr('y', (height - newHeight) / 2);
-         });
+      // ⚡ Bolt: Use data binding for efficient batched updates instead of .each() iteration
+      const currentData = d3.range(60).map(() => Math.random() * height);
+
+      svg.selectAll('rect')
+        .data(currentData)
+        .transition()
+        .duration(200)
+        .attr('height', d => d)
+        .attr('y', d => (height - d) / 2);
     }, 200);
 
     return () => clearInterval(interval);
