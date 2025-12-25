@@ -4,14 +4,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- 
+      Content Security Policy (CSP) to mitigate XSS attacks.
+      Note: 'unsafe-inline' in style-src is required for Tailwind CDN which dynamically injects styles.
+      Consider migrating to build-time Tailwind for stricter CSP in the future.
+      Note: frame-ancestors directive only works in HTTP headers, not meta tags.
+    -->
     <meta http-equiv="Content-Security-Policy" content="
       default-src 'self';
-      script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://esm.sh;
+      script-src 'self' 'sha256-iKch7gTfYe6FW98oJY3tTr8a9MV1VniOg8ShhxNc0vo=' https://cdn.tailwindcss.com https://esm.sh;
       style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       font-src https://fonts.gstatic.com;
       connect-src 'self' https://esm.sh https://generativelanguage.googleapis.com;
       img-src 'self' data: blob:;
       media-src 'self' blob:;
+      object-src 'none';
+      base-uri 'self';
+      form-action 'self';
     " />
     <title>Sonic Architect | Ableton Reconstruction</title>
     <script src="https://cdn.tailwindcss.com"></script>
