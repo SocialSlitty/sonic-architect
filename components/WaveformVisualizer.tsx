@@ -7,6 +7,13 @@ interface WaveformVisualizerProps {
   isPlaying: boolean;
 }
 
+// Constants for visualizer configuration
+const BAR_COUNT = 60;
+const HEIGHT = 120;
+const BAR_SPACING = 2;
+const ANIMATION_DURATION = 200;
+const ANIMATION_INTERVAL = 200;
+
 const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audioUrl, isPlaying }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -14,7 +21,7 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
   // Store the initial random data so it doesn't change on re-renders/play toggle
   const initialData = useMemo(() => {
     // Re-generate only if audioUrl changes (mocking new file analysis)
-    return Array.from({ length: 60 }, () => Math.random());
+    return d3.range(BAR_COUNT).map(() => Math.random());
   }, [audioUrl]);
 
   // Initialization Effect: Draw the chart structure
@@ -26,24 +33,22 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
     svgSelection.selectAll('*').remove();
 
     const width = containerRef.current.clientWidth;
-    const height = 120;
 
     svgSelection
       .attr('width', width)
-      .attr('height', height);
+      .attr('height', HEIGHT);
 
-    const barCount = 60;
-    const barWidth = (width / barCount) - 2;
+    const barWidth = (width / BAR_COUNT) - BAR_SPACING;
 
     // Scale data to height
-    const scaledData = initialData.map(v => v * height);
+    const scaledData = initialData.map(v => v * HEIGHT);
 
     svgSelection.selectAll('rect')
       .data(scaledData)
       .enter()
       .append('rect')
-      .attr('x', (d, i) => i * (barWidth + 2))
-      .attr('y', d => (height - d) / 2)
+      .attr('x', (d, i) => i * (barWidth + BAR_SPACING))
+      .attr('y', d => (HEIGHT - d) / 2)
       .attr('width', barWidth)
       .attr('height', d => d)
       .attr('fill', '#3b82f6')
@@ -57,20 +62,19 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
     if (!isPlaying || !svgRef.current) return;
 
     const svg = d3.select(svgRef.current);
-    const height = 120;
 
     // Animate bars to random heights to simulate visualization
     const interval = setInterval(() => {
       // ⚡ Bolt: Use data binding for efficient batched updates instead of .each() iteration
-      const currentData = d3.range(60).map(() => Math.random() * height);
+      const currentData = d3.range(BAR_COUNT).map(() => Math.random() * HEIGHT);
 
       svg.selectAll('rect')
         .data(currentData)
         .transition()
-        .duration(200)
+        .duration(ANIMATION_DURATION)
         .attr('height', d => d)
-        .attr('y', d => (height - d) / 2);
-    }, 200);
+        .attr('y', d => (HEIGHT - d) / 2);
+    }, ANIMATION_INTERVAL);
 
     return () => clearInterval(interval);
   }, [isPlaying]);
@@ -83,5 +87,7 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
     </div>
   );
 });
+
+WaveformVisualizer.displayName = 'WaveformVisualizer';
 
 export default WaveformVisualizer;
