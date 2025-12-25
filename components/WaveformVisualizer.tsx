@@ -11,8 +11,8 @@ interface WaveformVisualizerProps {
 const BAR_COUNT = 60;
 const HEIGHT = 120;
 const BAR_SPACING = 2;
-const ANIMATION_DURATION = 200;
-const ANIMATION_INTERVAL = 200;
+// Animation timing: interval and duration are the same to create a continuous animation
+const ANIMATION_TIMING = 200;
 
 const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audioUrl, isPlaying }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,10 +71,10 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
       svg.selectAll('rect')
         .data(currentData)
         .transition()
-        .duration(ANIMATION_DURATION)
+        .duration(ANIMATION_TIMING)
         .attr('height', d => d)
         .attr('y', d => (HEIGHT - d) / 2);
-    }, ANIMATION_INTERVAL);
+    }, ANIMATION_TIMING);
 
     return () => clearInterval(interval);
   }, [isPlaying]);
