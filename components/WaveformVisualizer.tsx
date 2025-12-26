@@ -7,6 +7,8 @@ interface WaveformVisualizerProps {
   isPlaying: boolean;
 }
 
+const BAR_COUNT = 60;
+
 const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audioUrl, isPlaying }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -14,7 +16,7 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
   // Store the initial random data so it doesn't change on re-renders/play toggle
   const initialData = useMemo(() => {
     // Re-generate only if audioUrl changes (mocking new file analysis)
-    return Array.from({ length: 60 }, () => Math.random());
+    return Array.from({ length: BAR_COUNT }, () => Math.random());
   }, [audioUrl]);
 
   // Initialization Effect: Draw the chart structure
@@ -32,8 +34,7 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
       .attr('width', width)
       .attr('height', height);
 
-    const barCount = 60;
-    const barWidth = (width / barCount) - 2;
+    const barWidth = (width / BAR_COUNT) - 2;
 
     // Scale data to height
     const scaledData = initialData.map(v => v * height);
@@ -60,15 +61,16 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
     const height = 120;
 
     // Animate bars to random heights to simulate visualization
+    // Optimization: Use data binding for batched updates instead of .each() iteration
     const interval = setInterval(() => {
-         svg.selectAll('rect').each(function() {
-            const rect = d3.select(this);
-            const newHeight = Math.random() * height;
-            rect.transition()
-                .duration(200)
-                .attr('height', newHeight)
-                .attr('y', (height - newHeight) / 2);
-         });
+      const newData = Array.from({ length: BAR_COUNT }, () => Math.random() * height);
+
+      svg.selectAll('rect')
+        .data(newData)
+        .transition()
+        .duration(200)
+        .attr('height', d => d)
+        .attr('y', d => (height - d) / 2);
     }, 200);
 
     return () => clearInterval(interval);
