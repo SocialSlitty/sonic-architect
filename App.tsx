@@ -22,15 +22,14 @@ const App: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
 
+  const processFile = async (file: File) => {
     // Security: Reset error state
     setError(null);
 
@@ -41,10 +40,7 @@ const App: React.FC = () => {
     }
 
     // Security: Type Validation
-    // Note: mime type check is not foolproof but a good first line of defense
-    // We allow anything starting with audio/ OR if the extension looks like audio (fallback for some OS/browser combos)
     const isAudioType = file.type.startsWith('audio/');
-    // Very basic extension check as fallback if type is empty or generic
     const isAudioExtension = /\.(mp3|wav|ogg|aac|m4a|flac)$/i.test(file.name);
 
     if (!isAudioType && !isAudioExtension) {
@@ -58,6 +54,28 @@ const App: React.FC = () => {
 
     // Trigger analysis immediately on upload
     await triggerAnalysis(file);
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) await processFile(file);
+  };
+
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const onDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const onDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) await processFile(file);
   };
 
   const triggerAnalysis = async (file: File) => {
@@ -161,7 +179,11 @@ const App: React.FC = () => {
           )}
 
           {status === AnalysisStatus.ANALYZING && (
-            <div className="mt-6 p-4 bg-blue-900/20 border border-blue-800/50 rounded-lg flex items-center gap-4 animate-pulse">
+            <div
+              className="mt-6 p-4 bg-blue-900/20 border border-blue-800/50 rounded-lg flex items-center gap-4 animate-pulse"
+              role="status"
+              aria-live="polite"
+            >
               <Activity className="w-5 h-5 text-blue-400 animate-spin" aria-hidden="true" />
               <div className="flex flex-col">
                 <span className="text-sm font-semibold text-blue-200">Neural Engine Analyzing Spectrogram...</span>
@@ -171,7 +193,10 @@ const App: React.FC = () => {
           )}
 
           {error && (
-            <div className="mt-6 p-4 bg-red-900/20 border border-red-800/50 rounded-lg flex items-center gap-3 text-red-200">
+            <div
+              className="mt-6 p-4 bg-red-900/20 border border-red-800/50 rounded-lg flex items-center gap-3 text-red-200"
+              role="alert"
+            >
               <AlertCircle className="w-5 h-5 text-red-500" aria-hidden="true" />
               <span className="text-sm">{error}</span>
             </div>
@@ -183,13 +208,18 @@ const App: React.FC = () => {
         )}
 
         {!blueprint && status === AnalysisStatus.IDLE && (
-          <div className="flex flex-col items-center justify-center py-24 text-center space-y-6">
-            <div className="w-20 h-20 bg-zinc-900 border border-zinc-800 rounded-2xl flex items-center justify-center shadow-xl">
-              <Upload className="w-8 h-8 text-zinc-600" aria-hidden="true" />
+          <div
+            className={`flex flex-col items-center justify-center py-24 text-center space-y-6 transition-colors duration-200 border rounded-2xl border-dashed ${isDragging ? 'border-blue-500 bg-blue-900/10' : 'border-zinc-800'}`}
+            onDragOver={onDragOver}
+            onDragLeave={onDragLeave}
+            onDrop={onDrop}
+          >
+            <div className={`w-20 h-20 bg-zinc-900 border border-zinc-800 rounded-2xl flex items-center justify-center shadow-xl transition-transform duration-200 ${isDragging ? 'scale-110 border-blue-500' : ''}`}>
+              <Upload className={`w-8 h-8 ${isDragging ? 'text-blue-400' : 'text-zinc-600'}`} aria-hidden="true" />
             </div>
             <div className="max-w-md">
               <h2 className="text-xl font-bold text-zinc-200 mb-2">Ready to Deconstruct</h2>
-              <p className="text-zinc-500 text-sm">Upload an audio file to generate a complete Ableton Live 12 reconstruction blueprint. Our neural engine will map out every device and signal path.</p>
+              <p className="text-zinc-500 text-sm">Upload or drag an audio file to generate a complete Ableton Live 12 reconstruction blueprint. Our neural engine will map out every device and signal path.</p>
             </div>
             <button 
               onClick={() => fileInputRef.current?.click()}
