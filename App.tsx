@@ -1,5 +1,5 @@
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   AudioLines, 
   Upload, 
@@ -80,7 +80,7 @@ const App: React.FC = () => {
     }
   };
 
-  const togglePlayback = () => {
+  const togglePlayback = React.useCallback(() => {
     if (audioRef.current) {
       if (isPlaying) {
         audioRef.current.pause();
@@ -89,7 +89,22 @@ const App: React.FC = () => {
       }
       setIsPlaying(!isPlaying);
     }
-  };
+  }, [isPlaying]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      // Ignore if user is interacting with an input, textarea, button, or link
+      if (['INPUT', 'TEXTAREA', 'BUTTON', 'A'].includes(target.tagName) || target.isContentEditable) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault(); // Prevent scrolling
+        togglePlayback();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [togglePlayback]);
 
   return (
     <div className="min-h-screen bg-zinc-950 flex flex-col items-center pb-20">
@@ -141,6 +156,7 @@ const App: React.FC = () => {
                 disabled={!audioUrl}
                 className="w-12 h-12 flex items-center justify-center bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 disabled:text-zinc-600 rounded-full text-white transition-all transform active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 focus:outline-none"
                 aria-label={isPlaying ? "Pause playback" : "Start playback"}
+                title={isPlaying ? "Pause (Space)" : "Play (Space)"}
               >
                 {isPlaying ? <Pause className="w-6 h-6 fill-current" aria-hidden="true" /> : <Play className="w-6 h-6 fill-current ml-1" aria-hidden="true" />}
               </button>
@@ -161,7 +177,7 @@ const App: React.FC = () => {
           )}
 
           {status === AnalysisStatus.ANALYZING && (
-            <div className="mt-6 p-4 bg-blue-900/20 border border-blue-800/50 rounded-lg flex items-center gap-4 animate-pulse">
+            <div className="mt-6 p-4 bg-blue-900/20 border border-blue-800/50 rounded-lg flex items-center gap-4 animate-pulse" role="status" aria-live="polite">
               <Activity className="w-5 h-5 text-blue-400 animate-spin" aria-hidden="true" />
               <div className="flex flex-col">
                 <span className="text-sm font-semibold text-blue-200">Neural Engine Analyzing Spectrogram...</span>
@@ -171,7 +187,7 @@ const App: React.FC = () => {
           )}
 
           {error && (
-            <div className="mt-6 p-4 bg-red-900/20 border border-red-800/50 rounded-lg flex items-center gap-3 text-red-200">
+            <div className="mt-6 p-4 bg-red-900/20 border border-red-800/50 rounded-lg flex items-center gap-3 text-red-200" role="alert">
               <AlertCircle className="w-5 h-5 text-red-500" aria-hidden="true" />
               <span className="text-sm">{error}</span>
             </div>
