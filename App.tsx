@@ -1,5 +1,5 @@
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { 
   AudioLines, 
   Upload, 
@@ -91,6 +91,23 @@ const App: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        const target = e.target as HTMLElement;
+        const isInteractive = ['INPUT', 'TEXTAREA', 'BUTTON', 'A', 'SELECT'].includes(target.tagName) || target.isContentEditable;
+
+        if (!isInteractive && audioUrl) {
+          e.preventDefault();
+          togglePlayback();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [togglePlayback, audioUrl]);
+
   return (
     <div className="min-h-screen bg-zinc-950 flex flex-col items-center pb-20">
       {/* Header */}
@@ -141,6 +158,8 @@ const App: React.FC = () => {
                 disabled={!audioUrl}
                 className="w-12 h-12 flex items-center justify-center bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-800 disabled:text-zinc-600 rounded-full text-white transition-all transform active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 focus:outline-none"
                 aria-label={isPlaying ? "Pause playback" : "Start playback"}
+                title="Play/Pause (Space)"
+                aria-keyshortcuts="Space"
               >
                 {isPlaying ? <Pause className="w-6 h-6 fill-current" aria-hidden="true" /> : <Play className="w-6 h-6 fill-current ml-1" aria-hidden="true" />}
               </button>
@@ -161,7 +180,11 @@ const App: React.FC = () => {
           )}
 
           {status === AnalysisStatus.ANALYZING && (
-            <div className="mt-6 p-4 bg-blue-900/20 border border-blue-800/50 rounded-lg flex items-center gap-4 animate-pulse">
+            <div
+              className="mt-6 p-4 bg-blue-900/20 border border-blue-800/50 rounded-lg flex items-center gap-4 animate-pulse"
+              role="status"
+              aria-live="polite"
+            >
               <Activity className="w-5 h-5 text-blue-400 animate-spin" aria-hidden="true" />
               <div className="flex flex-col">
                 <span className="text-sm font-semibold text-blue-200">Neural Engine Analyzing Spectrogram...</span>
