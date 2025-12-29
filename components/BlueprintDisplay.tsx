@@ -22,7 +22,9 @@ const TelemetryItem: React.FC<{ label: string; value: string }> = ({ label, valu
   </div>
 );
 
-const BlueprintDisplay: React.FC<BlueprintDisplayProps> = ({ blueprint }) => {
+// Performance: Wrapped in React.memo to prevent unnecessary re-renders when parent state (like isPlaying) changes.
+// The blueprint prop is stable and complex to render, so memoization provides significant savings.
+const BlueprintDisplay: React.FC<BlueprintDisplayProps> = React.memo(({ blueprint }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
@@ -145,6 +147,6 @@ const BlueprintDisplay: React.FC<BlueprintDisplayProps> = ({ blueprint }) => {
       </div>
     </div>
   );
-};
+});
 
 export default BlueprintDisplay;
