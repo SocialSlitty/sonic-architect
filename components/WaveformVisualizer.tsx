@@ -61,14 +61,17 @@ const WaveformVisualizer: React.FC<WaveformVisualizerProps> = React.memo(({ audi
 
     // Animate bars to random heights to simulate visualization
     const interval = setInterval(() => {
-         svg.selectAll('rect').each(function() {
-            const rect = d3.select(this);
-            const newHeight = Math.random() * height;
-            rect.transition()
-                .duration(200)
-                .attr('height', newHeight)
-                .attr('y', (height - newHeight) / 2);
-         });
+      const rects = svg.selectAll('rect');
+      // Derive count from existing selection to avoid hardcoding or stale state
+      const count = rects.size();
+      const newData = Array.from({ length: count }, () => Math.random() * height);
+
+      rects
+        .data(newData)
+        .transition()
+        .duration(200)
+        .attr('height', (d) => d)
+        .attr('y', (d) => (height - d) / 2);
     }, 200);
 
     return () => clearInterval(interval);
