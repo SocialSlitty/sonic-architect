@@ -22,7 +22,7 @@ const TelemetryItem: React.FC<{ label: string; value: string }> = ({ label, valu
   </div>
 );
 
-const BlueprintDisplay: React.FC<BlueprintDisplayProps> = ({ blueprint }) => {
+const BlueprintDisplay = React.memo<BlueprintDisplayProps>(({ blueprint }) => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
 
@@ -145,6 +145,10 @@ const BlueprintDisplay: React.FC<BlueprintDisplayProps> = ({ blueprint }) => {
       </div>
     </div>
   );
-};
+});
+
+// Optimization: Memoize to prevent unnecessary re-renders when parent state (like playback time) changes
+// but blueprint data remains stable.
+BlueprintDisplay.displayName = 'BlueprintDisplay';
 
 export default BlueprintDisplay;
