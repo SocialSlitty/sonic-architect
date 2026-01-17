@@ -22,15 +22,15 @@ const App: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragCounter = useRef(0);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
 
+  const processFile = async (file: File) => {
     // Security: Reset error state
     setError(null);
 
@@ -41,10 +41,7 @@ const App: React.FC = () => {
     }
 
     // Security: Type Validation
-    // Note: mime type check is not foolproof but a good first line of defense
-    // We allow anything starting with audio/ OR if the extension looks like audio (fallback for some OS/browser combos)
     const isAudioType = file.type.startsWith('audio/');
-    // Very basic extension check as fallback if type is empty or generic
     const isAudioExtension = /\.(mp3|wav|ogg|aac|m4a|flac)$/i.test(file.name);
 
     if (!isAudioType && !isAudioExtension) {
@@ -58,6 +55,43 @@ const App: React.FC = () => {
 
     // Trigger analysis immediately on upload
     await triggerAnalysis(file);
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      await processFile(file);
+    }
+  };
+
+  const onDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    dragCounter.current += 1;
+    if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
+      setIsDragging(true);
+    }
+  };
+
+  const onDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    dragCounter.current -= 1;
+    if (dragCounter.current === 0) {
+      setIsDragging(false);
+    }
+  };
+
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
+  const onDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    dragCounter.current = 0;
+
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      await processFile(e.dataTransfer.files[0]);
+    }
   };
 
   const triggerAnalysis = async (file: File) => {
@@ -109,7 +143,23 @@ const App: React.FC = () => {
   }, [togglePlayback, audioUrl]);
 
   return (
-    <div className="min-h-screen bg-zinc-950 flex flex-col items-center pb-20">
+    <div
+      className="min-h-screen bg-zinc-950 flex flex-col items-center pb-20 relative"
+      onDragEnter={onDragEnter}
+      onDragLeave={onDragLeave}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+    >
+      {/* Drag Overlay */}
+      {isDragging && (
+        <div className="absolute inset-0 z-50 bg-blue-600/10 backdrop-blur-sm border-4 border-dashed border-blue-500 rounded-lg m-4 flex items-center justify-center pointer-events-none">
+          <div className="bg-zinc-900 p-8 rounded-2xl shadow-2xl flex flex-col items-center gap-4 animate-bounce">
+            <Upload className="w-16 h-16 text-blue-500" />
+            <h2 className="text-2xl font-bold text-blue-100">Drop Audio Here</h2>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <header className="w-full border-b border-zinc-800 bg-zinc-900/50 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
