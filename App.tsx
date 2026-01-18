@@ -25,12 +25,12 @@ const App: React.FC = () => {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const dragCounter = useRef(0);
+  const [isDragging, setIsDragging] = useState(false);
 
   const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
 
+  const processFile = async (file: File) => {
     // Security: Reset error state
     setError(null);
 
@@ -58,6 +58,46 @@ const App: React.FC = () => {
 
     // Trigger analysis immediately on upload
     await triggerAnalysis(file);
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) processFile(file);
+  };
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounter.current += 1;
+    if (e.dataTransfer.items && e.dataTransfer.items.length > 0) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounter.current -= 1;
+    if (dragCounter.current === 0) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    dragCounter.current = 0;
+
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      processFile(file);
+    }
   };
 
   const triggerAnalysis = async (file: File) => {
@@ -109,7 +149,22 @@ const App: React.FC = () => {
   }, [togglePlayback, audioUrl]);
 
   return (
-    <div className="min-h-screen bg-zinc-950 flex flex-col items-center pb-20">
+    <div
+      className="min-h-screen bg-zinc-950 flex flex-col items-center pb-20 relative"
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      {isDragging && (
+        <div className="absolute inset-0 z-[60] bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-8 transition-all duration-200">
+          <div className="w-full h-full border-4 border-blue-500/50 border-dashed rounded-3xl flex flex-col items-center justify-center gap-4 bg-blue-500/5 pointer-events-none">
+            <Upload className="w-16 h-16 text-blue-400 animate-bounce" aria-hidden="true" />
+            <h2 className="text-2xl font-bold text-blue-100">Drop audio file to analyze</h2>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <header className="w-full border-b border-zinc-800 bg-zinc-900/50 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
