@@ -147,4 +147,6 @@ const BlueprintDisplay: React.FC<BlueprintDisplayProps> = ({ blueprint }) => {
   );
 };
 
-export default BlueprintDisplay;
+// Optimization: Memoize to prevent re-renders when parent state (isPlaying) changes
+// but blueprint data remains static.
+export default React.memo(BlueprintDisplay);
